@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Grade Management System</title>
+    <!-- Tailwind CSS untuk Desain Modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2F6BFF',
+                        primaryHover: '#5C8BFF',
+                        secondary: '#9F85F7',
+                        darkBg: '#0A1128',
+                        cardDark: '#131C3B',
+                        inputDark: '#0D1530',
+                        borderDark: '#2A3763'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js untuk Reaktivitas Ringan -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col" x-data="gradeApp()">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-950 border-b border-slate-800 px-6 py-4 flex justify-between items-center shadow-md">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center font-bold text-white shadow-lg shadow-primary/30">SG</div>
+            <div>
+                <h1 class="font-bold text-lg tracking-wide text-white">STUDENT GRADE MANAGEMENT</h1>
+                <p class="text-xs text-slate-400" x-text="currentUser ? 'Login sebagai: ' + currentUser.name + ' (' + currentUser.nim + ')' : 'Sistem Manajemen Nilai'"></p>
+            </div>
+        </div>
+        <template x-if="currentUser">
+            <button @click="logout()" class="px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-sm font-semibold rounded-lg transition border border-rose-500/20">
+                Logout
+            </button>
+        </template>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Login View -->
+        <template x-if="!currentUser">
+            <div class="flex-1 flex items-center justify-center p-6 bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900">
+                <div class="w-full max-w-md bg-slate-900/80 backdrop-blur-xl border border-slate-800 p-8 rounded-2xl shadow-2xl space-y-6">
+                    <div class="text-center space-y-2">
+                        <h2 class="text-2xl font-bold text-white">Selamat Datang</h2>
+                        <p class="text-sm text-slate-400">Silakan masuk atau buat akun baru untuk mulai mengelola nilai.</p>
+                    </div>
+
+                    <div class="flex border-b border-slate-800">
+                        <button @click="authMode = 'login'" :class="authMode === 'login' ? 'border-primary text-primary' : 'border-transparent text-slate-400'" class="flex-1 pb-3 text-sm font-semibold border-b-2 transition">Masuk</button>
+                        <button @click="authMode = 'register'" :class="authMode === 'register' ? 'border-primary text-primary' : 'border-transparent text-slate-400'" class="flex-1 pb-3 text-sm font-semibold border-b-2 transition">Buat Akun</button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Nama Lengkap</label>
+                            <input type="text" x-model="authForm.name" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition" placeholder="Masukkan nama...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">NIM / ID</label>
+                            <input type="text" x-model="authForm.nim" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition" placeholder="Masukkan NIM...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Kata Sandi</label>
+                            <input type="password" x-model="authForm.password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition" placeholder="••••••••">
+                        </div>
+
+                        <p class="text-xs text-rose-400 text-center" x-text="authError"></p>
+
+                        <button @click="handleAuth()" class="w-full py-3 bg-primary hover:bg-primaryHover text-white font-semibold rounded-xl shadow-lg shadow-primary/30 transition text-sm" x-text="authMode === 'login' ? 'Masuk ke Sistem' : 'Daftar Akun Baru'"></button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- App Dashboard View -->
+        <template x-if="currentUser">
+            <div class="flex-1 flex overflow-hidden">
+                <!-- Sidebar -->
+                <aside class="w-64 bg-slate-950 border-r border-slate-800 flex flex-col p-4 space-y-2">
+                    <div class="text-xs font-semibold text-slate-500 uppercase px-3 py-1">Menu Utama</div>
+                    <template x-for="tab in tabs">
+                        <button @click="currentTab = tab.id" :class="currentTab === tab.id ? 'bg-primary/10 text-primary border-primary/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm border border-transparent transition">
+                            <span x-text="tab.name"></span>
+                        </button>
+                    </template>
+                </aside>
+
+                <!-- Content Area -->
+                <div class="flex-1 overflow-y-auto p-8 space-y-6 bg-slate-900/50">
+                    
+                    <!-- Dashboard Tab -->
+                    <template x-if="currentTab === 'dashboard'">
+                        <div class="space-y-6">
+                            <div class="bg-gradient-to-r from-primary/20 via-indigo-600/10 to-transparent border border-primary/20 p-6 rounded-2xl">
+                                <h2 class="text-2xl font-bold text-white mb-1" x-text="'Halo, ' + currentUser.name + '!'"></h2>
+                                <p class="text-sm text-slate-300">Berikut adalah ringkasan performa akademik Anda semester ini.</p>
+                            </div>
+
+                            <!-- Stat Cards -->
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div class="bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                                    <div class="text-xs font-semibold text-slate-400 uppercase">Total Mata Kuliah</div>
+                                    <div class="text-3xl font-bold text-white mt-2" x-text="stats.count">0</div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                                    <div class="text-xs font-semibold text-slate-400 uppercase">Total SKS</div>
+                                    <div class="text-3xl font-bold text-indigo-400 mt-2" x-text="stats.sks">0</div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                                    <div class="text-xs font-semibold text-slate-400 uppercase">Rata-rata Nilai</div>
+                                    <div class="text-3xl font-bold text-emerald-400 mt-2" x-text="stats.average.toFixed(2)">0.00</div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                                    <div class="text-xs font-semibold text-slate-400 uppercase">IPK / IPS</div>
+                                    <div class="text-3xl font-bold text-purple-400 mt-2" x-text="stats.ips.toFixed(2)">0.00</div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Mata Kuliah Tab -->
+                    <template x-if="currentTab === 'courses'">
+                        <div class="space-y-6">
+                            <div class="bg-slate-950 border border-slate-800 p-6 rounded-2xl space-y-4">
+                                <h3 class="font-bold text-lg text-white">Tambah Mata Kuliah Baru</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <input type="text" x-model="newCourse.name" placeholder="Nama Mata Kuliah" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-primary">
+                                    <input type="number" x-model="newCourse.sks" placeholder="Jumlah SKS" min="1" max="6" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-primary">
+                                    <button @click="addCourse()" class="bg-primary hover:bg-primaryHover text-white font-semibold rounded-xl text-sm py-2.5 transition">Simpan Mata Kuliah</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-800 bg-slate-900/50 text-xs text-slate-400 uppercase">
+                                            <th class="p-4">No</th>
+                                            <th class="p-4">Nama Mata Kuliah</th>
+                                            <th class="p-4">SKS</th>
+                                            <th class="p-4 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800 text-sm">
+                                        <template x-for="(course, index) in courses">
+                                            <tr class="hover:bg-slate-900/40 transition">
+                                                <td class="p-4 text-slate-400" x-text="index + 1"></td>
+                                                <td class="p-4 font-medium text-white" x-text="course.name"></td>
+                                                <td class="p-4 text-slate-300" x-text="course.sks"></td>
+                                                <td class="p-4 text-right">
+                                                    <button @click="deleteCourse(course.id)" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Hapus</button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Input Nilai Tab -->
+                    <template x-if="currentTab === 'grades'">
+                        <div class="space-y-6">
+                            <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-800 bg-slate-900/50 text-xs text-slate-400 uppercase">
+                                            <th class="p-4">Mata Kuliah</th>
+                                            <th class="p-4">SKS</th>
+                                            <th class="p-4">UTS (0-100)</th>
+                                            <th class="p-4">UAS (0-100)</th>
+                                            <th class="p-4">Nilai Akhir</th>
+                                            <th class="p-4">Huruf</th>
+                                            <th class="p-4">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800 text-sm">
+                                        <template x-for="course in courses">
+                                            <tr class="hover:bg-slate-900/40 transition">
+                                                <td class="p-4 font-medium text-white" x-text="course.name"></td>
+                                                <td class="p-4 text-slate-300" x-text="course.sks"></td>
+                                                <td class="p-4">
+                                                    <input type="number" x-model.number="course.uts" @input="saveData()" min="0" max="100" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-white text-center">
+                                                </td>
+                                                <td class="p-4">
+                                                    <input type="number" x-model.number="course.uas" @input="saveData()" min="0" max="100" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-white text-center">
+                                                </td>
+                                                <td class="p-4 font-semibold text-indigo-400" x-text="calcFinal(course)"></td>
+                                                <td class="p-4 font-bold text-emerald-400" x-text="calcLetter(calcFinal(course))"></td>
+                                                <td class="p-4">
+                                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold" :class="calcStatus(calcFinal(course)) === 'Lulus' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'" x-text="calcStatus(calcFinal(course))"></span>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </main>
+
+    <!-- JavaScript Logika Aplikasi -->
+    <script>
+        function gradeApp() {
+            return {
+                authMode: 'login',
+                currentUser: null,
+                authForm: { name: '', nim: '', password: '' },
+                authError: '',
+                currentTab: 'dashboard',
+                tabs: [
+                    { id: 'dashboard', name: 'Dashboard' },
+                    { id: 'courses', name: 'Mata Kuliah' },
+                    { id: 'grades', name: 'Input Nilai' }
+                ],
+                courses: [],
+                newCourse: { name: '', sks: 3 },
+
+                init() {
+                    const savedUser = localStorage.getItem('sgms_current_user');
+                    if (savedUser) {
+                        this.currentUser = JSON.parse(savedUser);
+                        this.loadData();
+                    }
+                },
+
+                handleAuth() {
+                    this.authError = '';
+                    if (!this.authForm.name || !this.authForm.nim || !this.authForm.password) {
+                        this.authError = 'Semua kolom wajib diisi.';
+                        return;
+                    }
+
+                    let users = JSON.parse(localStorage.getItem('sgms_users') || '{}');
+                    const key = this.authForm.nim.toLowerCase();
+
+                    if (this.authMode === 'register') {
+                        if (users[key]) {
+                            this.authError = 'NIM sudah terdaftar.';
+                            return;
+                        }
+                        users[key] = { name: this.authForm.name, nim: this.authForm.nim, password: this.authForm.password };
+                        localStorage.setItem('sgms_users', JSON.stringify(users));
+                    } else {
+                        if (!users[key] || users[key].password !== this.authForm.password) {
+                            this.authError = 'NIM atau kata sandi salah.';
+                            return;
+                        }
+                    }
+
+                    this.currentUser = users[key];
+                    localStorage.setItem('sgms_current_user', JSON.stringify(this.currentUser));
+                    this.loadData();
+                },
+
+                logout() {
+                    this.currentUser = null;
+                    localStorage.removeItem('sgms_current_user');
+                    this.courses = [];
+                },
+
+                loadData() {
+                    const data = JSON.parse(localStorage.getItem(`sgms_data_${this.currentUser.nim}`) || '[]');
+                    this.courses = data;
+                },
+
+                saveData() {
+                    if (this.currentUser) {
+                        localStorage.setItem(`sgms_data_${this.currentUser.nim}`, JSON.stringify(this.courses));
+                    }
+                },
+
+                addCourse() {
+                    if (!this.newCourse.name.trim()) return;
+                    this.courses.push({
+                        id: Date.now().toString(),
+                        name: this.newCourse.name,
+                        sks: parseInt(this.newCourse.sks) || 3,
+                        uts: null,
+                        uas: null
+                    });
+                    this.newCourse.name = '';
+                    this.newCourse.sks = 3;
+                    this.saveData();
+                },
+
+                deleteCourse(id) {
+                    this.courses = this.courses.filter(c => c.id !== id);
+                    this.saveData();
+                },
+
+                calcFinal(course) {
+                    if (course.uts === null || course.uas === null || course.uts === '' || course.uas === '') return '-';
+                    return ((parseFloat(course.uts) + parseFloat(course.uas)) / 2).toFixed(2);
+                },
+
+                calcLetter(final) {
+                    if (final === '-') return '-';
+                    let score = parseFloat(final);
+                    if (score >= 85) return 'A';
+                    if (score >= 80) return 'A-';
+                    if (score >= 75) return 'B+';
+                    if (score >= 70) return 'B';
+                    if (score >= 65) return 'B-';
+                    if (score >= 60) return 'C+';
+                    if (score >= 55) return 'C';
+                    if (score >= 40) return 'D';
+                    return 'E';
+                },
+
+                calcStatus(final) {
+                    if (final === '-') return 'Belum Lengkap';
+                    return parseFloat(final) >= 55 ? 'Lulus' : 'Tidak Lulus';
+                },
+
+                get stats() {
+                    let count = this.courses.length;
+                    let sks = this.courses.reduce((acc, c) => acc + (parseInt(c.sks) || 0), 0);
+                    let graded = this.courses.filter(c => c.uts !== null && c.uas !== null && c.uts !== '' && c.uas !== '');
+                    let avgSum = graded.reduce((acc, c) => acc + ((parseFloat(c.uts) + parseFloat(c.uas)) / 2), 0);
+                    let average = graded.length > 0 ? avgSum / graded.length : 0;
+                    
+                    // Simple IPS/IPK calculation simulation
+                    let totalPoints = graded.reduce((acc, c) => {
+                        let final = (parseFloat(c.uts) + parseFloat(c.uas)) / 2;
+                        let letter = this.calcLetter(final);
+                        let pointMap = { 'A': 4.0, 'A-': 3.75, 'B+': 3.5, 'B': 3.0, 'B-': 2.75, 'C+': 2.5, 'C': 2.0, 'D': 1.0, 'E': 0.0 };
+                        return acc + ((pointMap[letter] || 0) * c.sks);
+                    }, 0);
+                    let gradedSks = graded.reduce((acc, c) => acc + c.sks, 0);
+                    let ips = gradedSks > 0 ? totalPoints / gradedSks : 0;
+
+                    return { count, sks, average, ips };
+                }
+            }
+        }
+    </script>
+</body>
+</html>
